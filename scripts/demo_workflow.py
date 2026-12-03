@@ -3,8 +3,9 @@
 Fake agents only (free, no LLM calls):
     python -m scripts.demo_workflow --scenario fix
 
-Real LLM agents for requirement analysis + planning (uses your API quota):
+Real LLM agents (analysis, planning, code generation, code review):
     python -m scripts.demo_workflow --real
+    python -m scripts.demo_workflow --real --show-code
     python -m scripts.demo_workflow --real --requirement "Write a function that checks if a year is a leap year"
 
 Diagram:
@@ -44,21 +45,36 @@ def _print_analysis(final: dict) -> None:
         print(f"Title:   {spec['project_title']}")
         print(f"Summary: {spec['summary']}")
         _print_section("Functional requirements", spec["functional_requirements"])
-        _print_section("Non-functional requirements", spec["non_functional_requirements"])
         _print_section("Missing or ambiguous", spec["missing_or_ambiguous"])
         _print_section("Assumptions", spec["assumptions"])
-        _print_section("Expected behaviour", spec["expected_behaviour"])
         _print_section("Edge cases", spec["edge_cases"])
 
     plan = final.get("plan")
     if plan:
         print("\n=== Development plan (real LLM) ===")
         _print_section("Planned files", plan["planned_files"])
-        print("Tasks:")
-        for task in plan["tasks"]:
-            print(f"  - [{task['assigned_agent']}] {task['title']}: {task['description']}")
-        if plan["notes"]:
-            print(f"Notes: {plan['notes']}")
+        _print_section(
+            "Tasks", [f"[{t['assigned_agent']}] {t['title']}" for t in plan["tasks"]]
+        )
+
+
+def _print_code(final: dict, show_code: bool) -> None:
+    if not final.get("workspace_path"):
+        return
+    files = final.get("files") or {}
+    print("\n=== Generated code (real LLM) ===")
+    print(f"Saved in: {final['workspace_path']}")
+    for path, content in files.items():
+        print(f"  - {path} ({len(content.encode('utf-8'))} bytes)")
+    if show_code:
+        for path, content in files.items():
+            print(f"\n----- {path} -----\n{content}")
+
+    print("\n=== Code review ===")
+    print(f"Rounds: {final.get('review_rounds', 0)}   Passed: {final.get('review_passed')}")
+    if final.get("review_summary"):
+        print(f"Summary: {final['review_summary']}")
+    _print_section("Issues from the latest review", final.get("review_issues", []))
 
 
 def main() -> None:
@@ -67,6 +83,7 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--scenario", choices=SCENARIOS, default="happy")
     parser.add_argument("--real", action="store_true", help="use real LLM agents where available")
+    parser.add_argument("--show-code", action="store_true", help="print the generated code")
     parser.add_argument("--requirement", default=DEFAULT_REQUIREMENT)
     parser.add_argument("--diagram", action="store_true", help="print and save a Mermaid diagram")
     args = parser.parse_args()
@@ -93,6 +110,7 @@ def main() -> None:
 
     if args.real:
         _print_analysis(final)
+        _print_code(final, args.show_code)
 
     print()
     print(final["report"])

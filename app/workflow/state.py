@@ -25,9 +25,11 @@ class WorkflowState(TypedDict, total=False):
 
     # --- code generation and review ---
     files: dict[str, str]  # path -> content
+    workspace_path: str  # set only when real files were written to disk
     code_generations: int
     review_passed: bool
     review_issues: list[str]
+    review_summary: str
     review_rounds: int
 
     # --- tests ---

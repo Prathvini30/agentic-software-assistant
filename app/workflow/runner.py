@@ -1,7 +1,7 @@
 """Runs one workflow for one project and keeps the database in sync."""
 from app.database import repository as repo
 from app.database.db import get_sessionmaker, session_scope
-from app.database.models import Project, ProjectStatus
+from app.database.models import FileKind, Project, ProjectStatus
 from app.utils.config import get_settings
 from app.workflow.graph import build_graph
 
@@ -53,6 +53,12 @@ def run_workflow(
         project = session.get(Project, project_id)
         if final.get("spec") and project.requirements:
             project.requirements[0].structured_json = final["spec"]
+        # Only store files that a real agent actually wrote to disk.
+        if final.get("workspace_path"):
+            for path, content in (final.get("files") or {}).items():
+                repo.add_generated_file(
+                    session, project_id, path, content, FileKind.SOURCE
+                )
         repo.set_project_status(session, project, final_status)
 
     return final
