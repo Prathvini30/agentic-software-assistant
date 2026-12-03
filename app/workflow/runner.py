@@ -1,0 +1,56 @@
+"""Runs one workflow for one project and keeps the database in sync."""
+from app.database import repository as repo
+from app.database.db import get_sessionmaker, session_scope
+from app.database.models import Project, ProjectStatus
+from app.utils.config import get_settings
+from app.workflow.graph import build_graph
+
+
+def run_workflow(
+    name: str,
+    requirement: str,
+    language: str = "python",
+    sim: dict | None = None,
+    max_attempts: int | None = None,
+    nodes: dict | None = None,
+    session_factory=None,
+) -> dict:
+    factory = session_factory or get_sessionmaker()
+    limit = max_attempts if max_attempts is not None else get_settings().max_fix_attempts
+
+    with session_scope(factory) as session:
+        project = repo.create_project(session, name, language, requirement)
+        repo.set_project_status(session, project, ProjectStatus.RUNNING)
+        project_id = project.id
+
+    initial = {
+        "project_id": project_id,
+        "project_name": name,
+        "requirement_text": requirement,
+        "language": language,
+        "max_attempts": limit,
+        "sim": sim or {},
+    }
+
+    graph = build_graph(nodes=nodes, session_factory=factory)
+    try:
+        final = graph.invoke(initial, config={"recursion_limit": 60})
+    except Exception as exc:  # noqa: BLE001 - never leave a project stuck as "running"
+        final = {
+            **initial,
+            "status": "failed",
+            "error": f"workflow crashed: {exc}",
+            "log": [f"[workflow] crashed: {exc}"],
+            "report": f"REPORT: {name}\nFinal status: FAILED\nReason: workflow crashed: {exc}",
+        }
+
+    final_status = (
+        ProjectStatus.COMPLETED
+        if final.get("status") == "completed"
+        else ProjectStatus.FAILED
+    )
+    with session_scope(factory) as session:
+        project = session.get(Project, project_id)
+        repo.set_project_status(session, project, final_status)
+
+    return final
