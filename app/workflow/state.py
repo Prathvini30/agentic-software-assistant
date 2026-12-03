@@ -20,6 +20,7 @@ class WorkflowState(TypedDict, total=False):
 
     # --- requirement analysis / planning ---
     spec: dict
+    plan: dict
     tasks: list[str]
 
     # --- code generation and review ---

@@ -51,6 +51,8 @@ def run_workflow(
     )
     with session_scope(factory) as session:
         project = session.get(Project, project_id)
+        if final.get("spec") and project.requirements:
+            project.requirements[0].structured_json = final["spec"]
         repo.set_project_status(session, project, final_status)
 
     return final
