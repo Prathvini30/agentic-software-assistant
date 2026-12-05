@@ -329,11 +329,12 @@ def test_agent_returns_result_and_history(monkeypatch, tmp_path):
     assert "2/2 passed" in update["log"][0]
 
 
-def test_agent_wraps_sandbox_errors(monkeypatch):
+def test_agent_wraps_sandbox_errors(monkeypatch, tmp_path):
     def broken(*args, **kwargs):
         raise dr.SandboxError("image vanished")
 
     monkeypatch.setattr(testing_agent, "check_sandbox", lambda: (True, "ok"))
+    monkeypatch.setattr(testing_agent, "project_dir", lambda pid: tmp_path)
     monkeypatch.setattr(testing_agent, "run_project_tests", broken)
     with pytest.raises(AgentError) as info:
         testing_agent.run_tests(_state())
