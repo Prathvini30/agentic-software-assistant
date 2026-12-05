@@ -26,7 +26,14 @@ from app.tools import file_manager
 from app.tools.analyze_tests import check_test_files, defined_test_names
 from app.workflow.graph import build_graph
 from app.workflow.runner import run_workflow
-
+# Only the agents this phase's tests patch. Other nodes stay as fakes.
+NODES_WITHOUT_SANDBOX = {
+    "analyze_requirements": requirement_agent.analyze_requirements,
+    "plan_project": orchestrator.plan_project,
+    "generate_code": code_generation_agent.generate_code,
+    "review_code": code_review_agent.review_code,
+    "generate_tests": test_generation_agent.generate_tests,
+}
 SOURCE = '''"""PAN validator."""
 
 
@@ -311,7 +318,7 @@ def test_full_graph_with_real_nodes(monkeypatch, tmp_path):
     )
     _patch_writer(monkeypatch, tmp_path)
 
-    final = build_graph(nodes=REAL_NODES).invoke(_state(), config={"recursion_limit": 60})
+    final = build_graph(nodes=NODES_WITHOUT_SANDBOX).invoke(_state(), config={"recursion_limit": 60})
     assert final["tests_written"] is True
     assert set(final["test_files"]) == {"test_pan.py"}
     assert (tmp_path / "project_1" / "pan_validator.py").exists()

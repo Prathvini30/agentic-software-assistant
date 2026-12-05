@@ -1,12 +1,14 @@
 """Run the workflow.
 
-Fake agents only (free, no LLM calls):
+Fake agents only (free, no LLM calls, nothing executed):
     python -m scripts.demo_workflow --scenario fix
 
-Real LLM agents (analysis, planning, code, review, test generation):
+Real agents up to test generation (LLM calls, nothing executed):
     python -m scripts.demo_workflow --real
-    python -m scripts.demo_workflow --real --show-code --show-tests
-    python -m scripts.demo_workflow --real --requirement "Write a function that checks if a year is a leap year"
+
+Real agents INCLUDING running the generated tests in the Docker sandbox:
+    python -m scripts.demo_workflow --real --approve-execution
+    python -m scripts.demo_workflow --real --approve-execution --show-code --show-tests
 
 Diagram:
     python -m scripts.demo_workflow --diagram
@@ -17,6 +19,7 @@ from pathlib import Path
 
 from app.agents.registry import REAL_NODES
 from app.database.db import init_db
+from app.sandbox.docker_runner import check_sandbox
 from app.workflow.graph import build_graph
 from app.workflow.runner import run_workflow
 
@@ -76,17 +79,36 @@ def _print_code(final: dict, show_code: bool) -> None:
 def _print_tests(final: dict, show_tests: bool) -> None:
     if not final.get("tests_written"):
         return
-    print("\n=== Generated tests (real LLM, NOT executed yet) ===")
+    print("\n=== Generated tests (real LLM) ===")
     for path, content in (final.get("test_files") or {}).items():
         print(f"  - {path} ({len(content.encode('utf-8'))} bytes)")
     for category in ("positive", "negative", "boundary"):
-        names = [c for c in final.get("test_cases", []) if c["category"] == category]
-        print(f"{category.capitalize()} ({len(names)}):")
-        for case in names:
+        cases = [c for c in final.get("test_cases", []) if c["category"] == category]
+        print(f"{category.capitalize()} ({len(cases)}):")
+        for case in cases:
             print(f"  - {case['name']}: {case['description']}")
     if show_tests:
         for path, content in (final.get("test_files") or {}).items():
             print(f"\n----- {path} -----\n{content}")
+
+
+def _print_sandbox_result(final: dict) -> None:
+    result = final.get("test_result")
+    if not result or result.get("simulated", True):
+        return
+    print("\n=== Sandbox test run (REAL execution in Docker) ===")
+    print(
+        f"Total {result['total']} | passed {result['passed']} | failed {result['failed']} "
+        f"| errors {result['errors']} | {result['duration_seconds']}s "
+        f"| timed out: {result['timed_out']}"
+    )
+    print(f"Runs so far: {len(final.get('test_history', []))}")
+    for note in result.get("notes", []):
+        print(f"Note: {note}")
+    for failure in result.get("failures", []):
+        message = failure["message"].strip()
+        last_line = message.splitlines()[-1] if message else ""
+        print(f"  - [{failure['outcome']}] {failure['test']}: {last_line}")
 
 
 def main() -> None:
@@ -94,7 +116,12 @@ def main() -> None:
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--scenario", choices=SCENARIOS, default="happy")
-    parser.add_argument("--real", action="store_true", help="use real LLM agents where available")
+    parser.add_argument("--real", action="store_true", help="use real agents where available")
+    parser.add_argument(
+        "--approve-execution",
+        action="store_true",
+        help="allow generated tests to run in the Docker sandbox",
+    )
     parser.add_argument("--show-code", action="store_true", help="print the generated code")
     parser.add_argument("--show-tests", action="store_true", help="print the generated tests")
     parser.add_argument("--requirement", default=DEFAULT_REQUIREMENT)
@@ -109,12 +136,24 @@ def main() -> None:
         print(f"\nSaved to {path}")
         return
 
+    if args.real and args.approve_execution:
+        ok, message = check_sandbox()
+        if not ok:
+            print(f"Sandbox not ready, stopping before any LLM call: {message}")
+            return
+    if args.real and not args.approve_execution:
+        print(
+            "NOTE: without --approve-execution the workflow will stop at the test step "
+            "(nothing is executed)."
+        )
+
     init_db()
     final = run_workflow(
         name=f"Demo ({'real' if args.real else args.scenario})",
         requirement=args.requirement,
         sim=SCENARIOS[args.scenario],
         nodes=REAL_NODES if args.real else None,
+        execution_approved=args.approve_execution,
     )
 
     print("--- Execution log ---")
@@ -125,6 +164,7 @@ def main() -> None:
         _print_analysis(final)
         _print_code(final, args.show_code)
         _print_tests(final, args.show_tests)
+        _print_sandbox_result(final)
 
     print()
     print(final["report"])

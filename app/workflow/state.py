@@ -17,6 +17,7 @@ class WorkflowState(TypedDict, total=False):
     language: str
     max_attempts: int  # limit for review rounds AND fix attempts
     sim: dict  # simulation switches, used only by the fake agents
+    execution_approved: bool  # explicit human approval to run code in the sandbox
 
     # --- requirement analysis / planning ---
     spec: dict

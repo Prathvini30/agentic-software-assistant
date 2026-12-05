@@ -21,7 +21,13 @@ from app.tools.static_checks import check_files, check_source
 from app.utils.paths import MAX_FILE_BYTES, MAX_FILES, safe_relative_path
 from app.workflow.graph import build_graph
 from app.workflow.runner import run_workflow
-
+# Only the agents this phase's tests patch. Other nodes stay as fakes.
+PHASE5_NODES = {
+    "analyze_requirements": requirement_agent.analyze_requirements,
+    "plan_project": orchestrator.plan_project,
+    "generate_code": code_generation_agent.generate_code,
+    "review_code": code_review_agent.review_code,
+}
 GOOD_CODE = '''"""PAN validator."""
 import re
 
@@ -376,7 +382,7 @@ def test_graph_review_feedback_loop(monkeypatch, tmp_path):
         raise AssertionError(f"unexpected schema {schema}")
 
     _patch_all_agents(monkeypatch, tmp_path, fake_invoke)
-    final = build_graph(nodes=REAL_NODES).invoke(
+    final = build_graph(nodes=PHASE5_NODES).invoke(
         _state(), config={"recursion_limit": 60}
     )
     assert final["code_generations"] == 2
@@ -403,7 +409,7 @@ def test_graph_static_check_blocks_unsafe_code(monkeypatch, tmp_path):
         raise AssertionError(f"unexpected schema {schema}")
 
     _patch_all_agents(monkeypatch, tmp_path, fake_invoke)
-    final = build_graph(nodes=REAL_NODES).invoke(
+    final = build_graph(nodes=PHASE5_NODES).invoke(
         _state(), config={"recursion_limit": 60}
     )
     assert final["code_generations"] == 2

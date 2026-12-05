@@ -6,7 +6,11 @@ from app.agents.base import AgentError, invoke_structured
 from app.agents.registry import REAL_NODES
 from app.schemas.project import DevelopmentPlan, PlanTask, RequirementSpec
 from app.workflow.graph import build_graph
-
+# Only the agents this phase's tests patch. Other nodes stay as fakes.
+NODES_WITHOUT_SANDBOX = {
+    "analyze_requirements": requirement_agent.analyze_requirements,
+    "plan_project": orchestrator.plan_project,
+}
 SPEC = RequirementSpec(
     project_title="PAN Validator",
     summary="Validate Indian PAN card numbers.",
@@ -174,7 +178,7 @@ def test_planner_returns_plan(monkeypatch):
 def test_graph_with_real_nodes_end_to_end(monkeypatch):
     monkeypatch.setattr(requirement_agent, "invoke_structured", _fake_invoke)
     monkeypatch.setattr(orchestrator, "invoke_structured", _fake_invoke)
-    final = build_graph(nodes=REAL_NODES).invoke(
+    final = build_graph(nodes=NODES_WITHOUT_SANDBOX).invoke(
         _state(), config={"recursion_limit": 60}
     )
     assert final["spec"]["project_title"] == "PAN Validator"
@@ -187,7 +191,7 @@ def test_graph_stops_safely_when_analysis_fails(monkeypatch):
         raise AgentError("LLM call failed: timeout")
 
     monkeypatch.setattr(requirement_agent, "invoke_structured", failing)
-    final = build_graph(nodes=REAL_NODES).invoke(
+    final = build_graph(nodes=NODES_WITHOUT_SANDBOX).invoke(
         _state(), config={"recursion_limit": 60}
     )
     assert final["status"] == "failed"
