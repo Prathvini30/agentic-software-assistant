@@ -35,6 +35,7 @@ class WorkflowState(TypedDict, total=False):
     # --- tests ---
     test_files: dict[str, str]
     test_cases: list[dict]
+    tests_written: bool  # True only when a real agent wrote test files to disk
     test_result: dict  # latest run: total, passed, failed, errors, ...
     test_history: Annotated[list[dict], operator.add]  # every run, appended
 
