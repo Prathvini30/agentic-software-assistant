@@ -1,0 +1,37 @@
+# Roadmap: Autonomous AI Data Analyst
+
+Status legend: **Implemented** = code exists. **Tested** = automated tests pass and
+the behaviour was verified. **Pending** = not started.
+Nothing is marked Tested unless it was actually run.
+
+## Inherited infrastructure (from tag `v0.7-dev-assistant`)
+
+| Component | Status |
+|---|---|
+| Config, secrets, LLM provider switch (Gemini / Claude / Ollama) | Tested |
+| SQLite layer with repository pattern | Tested |
+| LangGraph state, routing, bounded retries, fail-safe node wrapper, execution log | Tested |
+| Structured LLM output with validation and bounded retry | Tested |
+| Safe path and file handling | Tested |
+| Docker sandbox: no network, read-only, resource limits, bounded output, nonce result channel | Tested |
+| Approval record in the database | Implemented |
+
+## Data Analyst phases
+
+| Phase | Deliverable | Status |
+|---|---|---|
+| A1 | Safe dataset upload and deterministic profiling | Pending |
+| A2 | Analysis sandbox: pandas/matplotlib image, read-only data mount, controlled output channel | Pending |
+| A3 | Result ledger and provenance (every number traceable to executed code) | Pending |
+| A4 | Planner and dynamic analysis loop (plan, act, inspect, re-plan, with budgets) | Pending |
+| A5 | Data Quality agent | Pending |
+| A6 | Validation agent (independent recomputation, numbers-in-ledger check) | Pending |
+| A7 | Visualization agent | Pending |
+| A8 | Insight and Report agent grounded in the ledger | Pending |
+| A9 | FastAPI, Streamlit UI, interactive approvals | Pending |
+| A10 | Evaluation suite with planted-truth datasets, README, diagrams, interview notes | Pending |
+
+## Housekeeping
+
+- Start of A2: remove software-development-specific code in one labeled commit
+  (it remains available in tag `v0.7-dev-assistant` and on `main`).

@@ -19,3 +19,11 @@ reports/*
 # OS / editor
 Thumbs.db
 .vscode/
+# Datasets: never commit user data
+uploads/
+data/private/
+*.csv
+*.xlsx
+*.xls
+!data/samples/*.csv
+!data/samples/*.xlsx
