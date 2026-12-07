@@ -35,3 +35,11 @@ Nothing is marked Tested unless it was actually run.
 
 - Start of A2: remove software-development-specific code in one labeled commit
   (it remains available in tag `v0.7-dev-assistant` and on `main`).
+  
+## Known issues and history
+
+- Tag `v0.7-dev-assistant` was re-created on commit `8bb9219` after a clean-checkout check
+  found a test that depended on a local `.env`. Verified afterwards: 164 passed, 0 skipped
+  in a clean checkout with Docker running.
+- Tests are hermetic: every test runs with fixed settings and an in-memory database,
+  regardless of the developer's `.env`.
