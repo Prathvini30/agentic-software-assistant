@@ -380,3 +380,24 @@ def profile_file(path: str, file_format: str, limits: ProfileLimits) -> dict:
     else:
         raise ProfileError("unsupported_format", f"Unsupported format: {file_format!r}")
     return profile_frame(frame, limits, meta)
+
+
+
+def load_frame(path: str, file_format: str, limits: ProfileLimits) -> pd.DataFrame:
+    """Read a dataset exactly as profile_file does (same parsing, same limits).
+
+    Analysis code uses this so it sees the same data that was profiled."""
+    if file_format == "csv":
+        frame = _read_csv(path, limits)[0]
+    elif file_format == "xlsx":
+        frame = _read_excel(path, limits)[0]
+    else:
+        raise ProfileError("unsupported_format", f"Unsupported format: {file_format!r}")
+    if len(frame) > limits.max_rows:
+        raise ProfileError("too_many_rows", f"The dataset has more than {limits.max_rows} rows.")
+    if frame.shape[1] > limits.max_columns:
+        raise ProfileError(
+            "too_many_columns",
+            f"The dataset has {frame.shape[1]} columns; the limit is {limits.max_columns}.",
+        )
+    return frame

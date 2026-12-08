@@ -37,7 +37,7 @@ def hermetic_settings(monkeypatch):
     for name in (
         "ANTHROPIC_API_KEY", "MAX_FIX_ATTEMPTS", "LLM_MAX_RETRIES", "LLM_TIMEOUT_SECONDS",
         "MAX_UPLOAD_MB", "MAX_DATASET_ROWS", "MAX_DATASET_COLUMNS",
-        "MAX_XLSX_UNCOMPRESSED_MB", "PROFILE_TIMEOUT_SECONDS", "PROFILE_MEMORY_MB", "UPLOADS_DIR",
+        "MAX_XLSX_UNCOMPRESSED_MB", "PROFILE_TIMEOUT_SECONDS", "PROFILE_MEMORY_MB", "UPLOADS_DIR","ANALYSIS_TIMEOUT_SECONDS", "ANALYSIS_MEMORY_MB",
     ):
         monkeypatch.delenv(name, raising=False)
     _clear_caches()

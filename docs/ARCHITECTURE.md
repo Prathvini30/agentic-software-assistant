@@ -34,3 +34,20 @@ Detailed diagrams will be added as each phase is implemented and tested.
 LLM provider switch, validated configuration, structured output with bounded retry
 (`agents/base.py`), the SQLite layer, the fail-safe node wrapper with execution logging, and the
 Docker sandbox primitives in `sandbox/common.py` (limits, bounded output capture, forced cleanup).
+
+
+## Analysis sandbox (A2.1)
+
+Analysis code runs only with explicit approval, after a static check (allowed imports; no
+file, process or reflection access). It runs in the `agentic-analyst:1` container: dataset and code
+mounted read-only, no network, read-only root, non-root, no capabilities, 512 MB, 1 CPU,
+64 processes, time limit. `harness.py` (parent) reads a nonce from STDIN and runs `child.py` as a
+separate process with restricted builtins and an import allowlist; results leave only through
+`emit_value` / `emit_table` / `emit_chart`, and the host validates them with Pydantic.
+
+Limits, stated honestly:
+- The static check and restricted builtins are defense in depth, not a security boundary. The
+  container is the boundary.
+- The sandbox proves a number was emitted by executed code, not that it was computed from the data.
+  The Validation Agent (A6) recomputes independently.
+- Approval is a required flag for now; persisting approvals comes with A4.

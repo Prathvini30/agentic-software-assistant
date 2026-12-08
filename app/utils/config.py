@@ -40,6 +40,8 @@ class Settings(BaseModel):
     max_xlsx_uncompressed_mb: int = Field(default=50, gt=0, le=500)
     profile_timeout_seconds: int = Field(default=90, gt=0, le=600)
     profile_memory_mb: int = Field(default=768, ge=128, le=4096)
+    analysis_timeout_seconds: int = Field(default=60, ge=15, le=600)
+    analysis_memory_mb: int = Field(default=512, ge=128, le=4096)
 
     @property
     def model_name(self) -> str:
@@ -101,4 +103,6 @@ def get_settings() -> Settings:
         max_xlsx_uncompressed_mb=int(os.getenv("MAX_XLSX_UNCOMPRESSED_MB", "50")),
         profile_timeout_seconds=int(os.getenv("PROFILE_TIMEOUT_SECONDS", "90")),
         profile_memory_mb=int(os.getenv("PROFILE_MEMORY_MB", "768")),
+        analysis_timeout_seconds=int(os.getenv("ANALYSIS_TIMEOUT_SECONDS", "60")),
+        analysis_memory_mb=int(os.getenv("ANALYSIS_MEMORY_MB", "512")),
     )
