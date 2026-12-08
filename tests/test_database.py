@@ -46,6 +46,7 @@ def test_init_db_creates_all_tables(engine):
         "test_results",
         "debug_attempts",
         "approvals",
+        "datasets",
     }
     assert set(inspect(engine).get_table_names()) == expected
 

@@ -32,6 +32,15 @@ class Settings(BaseModel):
     workspace_dir: Path = BASE_DIR / "workspace"
     reports_dir: Path = BASE_DIR / "reports"
 
+    # --- datasets (Data Analyst) ---
+    uploads_dir: Path = BASE_DIR / "uploads"
+    max_upload_mb: int = Field(default=25, gt=0, le=200)
+    max_dataset_rows: int = Field(default=200_000, gt=0, le=5_000_000)
+    max_dataset_columns: int = Field(default=200, gt=0, le=2000)
+    max_xlsx_uncompressed_mb: int = Field(default=50, gt=0, le=500)
+    profile_timeout_seconds: int = Field(default=90, gt=0, le=600)
+    profile_memory_mb: int = Field(default=768, ge=128, le=4096)
+
     @property
     def model_name(self) -> str:
         return {
@@ -39,6 +48,14 @@ class Settings(BaseModel):
             "gemini": self.gemini_model,
             "ollama": self.ollama_model,
         }[self.llm_provider]
+
+    @property
+    def max_upload_bytes(self) -> int:
+        return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def max_xlsx_uncompressed_bytes(self) -> int:
+        return self.max_xlsx_uncompressed_mb * 1024 * 1024
 
 
 def _secret(name: str) -> SecretStr | None:
@@ -77,4 +94,11 @@ def get_settings() -> Settings:
         llm_max_retries=int(os.getenv("LLM_MAX_RETRIES", "2")),
         max_fix_attempts=int(os.getenv("MAX_FIX_ATTEMPTS", "3")),
         database_url=os.getenv("DATABASE_URL", "sqlite:///./agentic_assistant.db"),
+        uploads_dir=Path(os.getenv("UPLOADS_DIR", str(BASE_DIR / "uploads"))),
+        max_upload_mb=int(os.getenv("MAX_UPLOAD_MB", "25")),
+        max_dataset_rows=int(os.getenv("MAX_DATASET_ROWS", "200000")),
+        max_dataset_columns=int(os.getenv("MAX_DATASET_COLUMNS", "200")),
+        max_xlsx_uncompressed_mb=int(os.getenv("MAX_XLSX_UNCOMPRESSED_MB", "50")),
+        profile_timeout_seconds=int(os.getenv("PROFILE_TIMEOUT_SECONDS", "90")),
+        profile_memory_mb=int(os.getenv("PROFILE_MEMORY_MB", "768")),
     )

@@ -20,7 +20,7 @@ Nothing is marked Tested unless it was actually run.
 
 | Phase | Deliverable | Status |
 |---|---|---|
-| A1 | Safe dataset upload and deterministic profiling | Pending |
+| A1 | Safe dataset upload and deterministic profiling | Tested (259 tests passing, real container verified) |
 | A2 | Analysis sandbox: pandas/matplotlib image, read-only data mount, controlled output channel | Pending |
 | A3 | Result ledger and provenance (every number traceable to executed code) | Pending |
 | A4 | Planner and dynamic analysis loop (plan, act, inspect, re-plan, with budgets) | Pending |

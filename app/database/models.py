@@ -254,3 +254,33 @@ class Approval(Base):
     )
 
     project: Mapped["Project"] = relationship(back_populates="approvals")
+
+
+
+class DatasetStatus(str, enum.Enum):
+    UPLOADED = "uploaded"
+    PROFILING = "profiling"
+    PROFILED = "profiled"
+    REJECTED = "rejected"  # the data itself violates a rule (too big, unreadable, ...)
+    FAILED = "failed"  # infrastructure problem (sandbox down, timeout, ...)
+
+
+class Dataset(Base):
+    __tablename__ = "datasets"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    original_filename: Mapped[str] = mapped_column(String(255))  # display only, sanitized
+    file_format: Mapped[str] = mapped_column(String(8))
+    size_bytes: Mapped[int] = mapped_column(Integer)
+    sha256: Mapped[str] = mapped_column(String(64))
+    status: Mapped[DatasetStatus] = mapped_column(
+        _enum(DatasetStatus), default=DatasetStatus.UPLOADED
+    )
+    row_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    column_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    profile_json: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    profiled_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
+    )
