@@ -13,7 +13,7 @@ from app.database import datasets
 from app.database.db import init_db, make_engine
 from app.database.models import Dataset, DatasetStatus
 from app.sandbox import job_runner as jr
-from app.sandbox.docker_runner import SandboxError, SandboxLimits
+from app.sandbox.common import SandboxError, SandboxLimits
 from app.sandbox.job_runner import JobRun, check_job_image
 from app.utils import config
 

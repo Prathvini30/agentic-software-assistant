@@ -1,7 +1,8 @@
 """Runs a TRUSTED analysis job in a locked-down container with a read-only data mount.
 
-Same isolation as the test sandbox: no network, read-only root, dropped capabilities,
-non-root user, memory/CPU/process limits, bounded output, forced cleanup, nonce-marked result.
+Same isolation as every sandbox in this project: no network, read-only root, dropped
+capabilities, non-root user, memory/CPU/process limits, bounded output, forced cleanup,
+and a nonce-marked result line.
 """
 import json
 import re
@@ -11,13 +12,13 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-from app.sandbox.docker_runner import (
+from app.sandbox.common import (
     CONTAINER_PREFIX,
+    OutputCapture,
     SandboxError,
     SandboxLimits,
-    _Capture,
-    _force_remove,
-    check_sandbox,
+    check_image,
+    force_remove,
 )
 
 IMAGE = "agentic-analyst:1"
@@ -38,10 +39,7 @@ class JobRun:
 
 
 def check_job_image(image: str = IMAGE) -> tuple[bool, str]:
-    ok, message = check_sandbox(image)
-    if not ok:
-        message = message.replace(f"docker build -t {image} docker/sandbox", BUILD_HINT)
-    return ok, message
+    return check_image(image, BUILD_HINT)
 
 
 def build_job_command(
@@ -117,8 +115,8 @@ def run_job(
     except FileNotFoundError as exc:
         raise SandboxError("Docker CLI not found. Is Docker installed?") from exc
 
-    out = _Capture(proc.stdout, limits.head_bytes, limits.tail_bytes)
-    err = _Capture(proc.stderr, limits.head_bytes, limits.tail_bytes)
+    out = OutputCapture(proc.stdout, limits.head_bytes, limits.tail_bytes)
+    err = OutputCapture(proc.stderr, limits.head_bytes, limits.tail_bytes)
     out.start()
     err.start()
 
@@ -129,7 +127,7 @@ def run_job(
         timed_out = True
         proc.kill()
     finally:
-        _force_remove(name)  # no container may survive this call
+        force_remove(name)  # no container may survive this call
     proc.wait()
     out.join(10)
     err.join(10)

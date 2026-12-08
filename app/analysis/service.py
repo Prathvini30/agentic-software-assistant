@@ -7,7 +7,7 @@ from app.analysis.upload import validate_upload
 from app.database import datasets
 from app.database.db import get_sessionmaker, session_scope
 from app.database.models import DatasetStatus
-from app.sandbox.docker_runner import SandboxError, SandboxLimits
+from app.sandbox.common import SandboxError, SandboxLimits
 from app.sandbox.job_runner import JobRun, check_job_image, run_job
 from app.schemas.dataset import DatasetProfile
 from app.tools import dataset_store
