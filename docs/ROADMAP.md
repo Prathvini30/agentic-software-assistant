@@ -33,8 +33,11 @@ Nothing is marked Tested unless it was actually run.
 
 ## Housekeeping
 
-- Start of A2: remove software-development-specific code in one labeled commit
-  (it remains available in tag `v0.7-dev-assistant` and on `main`).
+- Software-development-specific code was removed from this branch (agents, schemas, pytest
+  sandbox, dev workflow graph). It remains available in tag `v0.7-dev-assistant` and on `main`.
+- Temporarily lost with it: the container isolation tests (network, read-only filesystem,
+  non-root, timeout, memory). They will be re-created against the analysis sandbox in A2.1.
+- Old dev-oriented database tables remain until A3 redesigns persistence.
   
 ## Known issues and history
 

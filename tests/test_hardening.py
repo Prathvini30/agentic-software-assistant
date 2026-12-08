@@ -1,20 +1,17 @@
 import pytest
 from langchain_core.exceptions import OutputParserException
+from pydantic import BaseModel
 
 from app.agents import base
 from app.agents.base import AgentError, invoke_structured
-from app.schemas.project import RequirementSpec
 
-SPEC = RequirementSpec(
-    project_title="PAN Validator",
-    summary="Validate PAN numbers.",
-    functional_requirements=["Return True for a valid PAN"],
-    non_functional_requirements=[],
-    missing_or_ambiguous=[],
-    assumptions=[],
-    expected_behaviour=[],
-    edge_cases=[],
-)
+
+class Answer(BaseModel):
+    title: str
+    count: int
+
+
+ANSWER = Answer(title="ok", count=1)
 
 
 class ScriptedLLM:
@@ -33,31 +30,58 @@ class ScriptedLLM:
         return output
 
 
+def _use(monkeypatch, fake):
+    monkeypatch.setattr(base, "get_llm", lambda max_tokens=4096: fake)
+
+
 def _parser_error():
     return OutputParserException(
-        "Failed to parse X from completion {...}. Got: 1 validation error for X\n"
-        "  Value error, missing test categories: boundary [type=value_error]\n"
+        "Failed to parse Answer from completion {...}. Got: 1 validation error for Answer\n"
+        "  Value error, count must be positive [type=value_error]\n"
         "For troubleshooting, visit: https://example.com"
     )
 
 
+def test_valid_output_is_returned(monkeypatch):
+    fake = ScriptedLLM([ANSWER])
+    _use(monkeypatch, fake)
+    assert invoke_structured(Answer, "system", "user").title == "ok"
+    assert len(fake.seen) == 1
+
+
+def test_invalid_output_is_retried(monkeypatch):
+    fake = ScriptedLLM([None, ANSWER])
+    _use(monkeypatch, fake)
+    assert invoke_structured(Answer, "system", "user", attempts=2).count == 1
+    assert len(fake.seen) == 2
+
+
+def test_llm_errors_are_wrapped_and_not_retried(monkeypatch):
+    fake = ScriptedLLM([RuntimeError("429 rate limit"), ANSWER])
+    _use(monkeypatch, fake)
+    with pytest.raises(AgentError) as info:
+        invoke_structured(Answer, "system", "user")
+    assert "429" in str(info.value)
+    assert len(fake.seen) == 1
+
+
 def test_parser_error_is_retried_with_feedback(monkeypatch):
-    fake = ScriptedLLM([_parser_error(), SPEC])
-    monkeypatch.setattr(base, "get_llm", lambda max_tokens=4096: fake)
-    result = invoke_structured(RequirementSpec, "system", "user", attempts=2)
-    assert result.project_title == "PAN Validator"
+    fake = ScriptedLLM([_parser_error(), ANSWER])
+    _use(monkeypatch, fake)
+    result = invoke_structured(Answer, "system", "user", attempts=2)
+    assert result.title == "ok"
     assert len(fake.seen) == 2
     feedback = fake.seen[1][-1][1]
-    assert "rejected" in feedback and "missing test categories: boundary" in feedback
+    assert "rejected" in feedback and "count must be positive" in feedback
     assert "troubleshooting" not in feedback
 
 
 def test_parser_errors_exhaust_attempts(monkeypatch):
     fake = ScriptedLLM([_parser_error(), _parser_error()])
-    monkeypatch.setattr(base, "get_llm", lambda max_tokens=4096: fake)
+    _use(monkeypatch, fake)
     with pytest.raises(AgentError) as info:
-        invoke_structured(RequirementSpec, "system", "user", attempts=2)
-    assert "boundary" in str(info.value)
+        invoke_structured(Answer, "system", "user", attempts=2)
+    assert "count must be positive" in str(info.value)
     assert len(fake.seen) == 2
 
 
